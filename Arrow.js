@@ -20,7 +20,6 @@ class Arrow{
         this.points.forEach(p=>{
             let q2 = quaternion.from_azel(p[0],p[1])
             let azel = quaternion.multiply(q1,q2).to_azel()
-            console.log (round(azel[0],4))
             let pt = cartesian.from_azel(azel[0],azel[1],this.length)
             pts.push(pt)
 
