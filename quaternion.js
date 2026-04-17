@@ -16,19 +16,17 @@ class quaternion {
         let ce = cos(el/2)
         let se = sin(el/2)
 
-        let w = ce*ca
-        let x = se*ca
-        let y = se*sa
-        let z = ce*sa
-        return new quaternion(w,x,y,z)
+        let q1 = new quaternion(ca,0,0,sa)
+        let q2 = new quaternion(ce,0,-se,0)
+        return quaternion.multiply(q1,q2)
     }
 
     to_azel(){
         let e = this.to_rpy()
-        return e.to_azel()
+        return [e.yaw,e.pitch]
     }
 
-    multiply(quat1,quat2){
+    static multiply(quat1,quat2){
         let q0 = quat1.w
         let q1 = quat1.x
         let q2 = quat1.y
@@ -64,13 +62,13 @@ class quaternion {
 
     to_rpy(){
         let roll = atan2(2*(this.w*this.x + this.y*this.z),1-2*(this.x*this.x + this.y*this.y))
-        let pitch = -90 + 2 * atan2(sqrt(1 + 2*(this.w*this.y-this.x*this.z)),sqrt(1-2*(this.w*this.y-this.x*this.z)))
+        let pitch = -PI/2 + 2 * atan2(sqrt(1 + 2*(this.w*this.y-this.x*this.z)),sqrt(1-2*(this.w*this.y-this.x*this.z)))
         let yaw = atan2(2*(this.w*this.z + this.x*this.y),1-2*(this.y*this.y + this.z*this.z))
 
         return new Eulers(roll,pitch,yaw)
     }
 
-    static from_rpy(roll, pitch, yaw){
+    static from_rpy(yaw, pitch, roll){
         let sx = sin(roll/2)
         let cx = cos(roll/2)
 
@@ -86,8 +84,7 @@ class quaternion {
         let z = cx*cy*sz - sx*sy*cz
 
         let q = new quaternion(w,x,y,z)
-        // q.normalize()
-
+    
         return q
     }
 }
@@ -108,19 +105,6 @@ class Eulers{
         this.yaw = y
     }
 
-    to_azel(){
-        let x = cos(this.yaw)*cos(this.pitch)
-        let y = sin(this.yaw)*cos(this.pitch)
-        let z = cos(this.yaw)*cos(this.pitch)
-
-        let el = asin(sin(this.pitch)*cos(this.roll))
-        let az = this.yaw + atan2(
-            sin(this.roll) * cos(this.pitch),
-            cos(this.roll) * cos(this.pitch)
-        )
-
-        return [az,el]
-    }
 
     print(){
         console.log("roll:"+round(this.roll,3) +" pitch:"+round(this.pitch,3)  +" yaw:"+round(this.yaw,3))
@@ -138,8 +122,8 @@ class cartesian{
 
     static from_azel(az,el,radius){
         this.x = radius*cos(el)*cos(az)
-        this.y = radius*cos(el)*sin(az)
-        this.z = -radius*sin(el)
+        this.z = radius*cos(el)*sin(az)
+        this.y = -radius*sin(el)
 
         return createVector(this.x,this.y,this.z)
     }
