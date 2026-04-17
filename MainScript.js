@@ -20,14 +20,14 @@ function setup(){
 function draw(){
     // y +=(des_ang[y_frame] - y)/10
     // p +=(des_ang[p_frame] - p)/10
-    p = PI/4 * sin(frameCount/30)
+    y = PI/4 * sin(frameCount/30)
 
     background(200)
     orbitControl()
     lights()
     axisX.draw()
-    //axisX.rot_quat(r,p,y)
-    axisX.el = p
+    // axisX.rotate(r,p,y)
+    
     fill(200,255,255,100)
     stroke(100,100,255,50)
     strokeWeight(1)

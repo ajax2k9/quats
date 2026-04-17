@@ -10,16 +10,17 @@ class quaternion {
         console.log("w:" + this.w + " x:"+this.x  + " y:"+this.y  + " z:"+this.z )
     }
 
-    from_azel(az,el){
+    static from_azel(az,el){
         let ca = cos(az/2)
         let sa = sin(az/2)
         let ce = cos(el/2)
         let se = sin(el/2)
 
-        this.w = ce*ca
-        this.x = se*ca
-        this.y = se*sa
-        this.z = ce*sa
+        let w = ce*ca
+        let x = se*ca
+        let y = se*sa
+        let z = ce*sa
+        return new quaternion(w,x,y,z)
     }
 
     to_azel(){
@@ -38,11 +39,14 @@ class quaternion {
         let r2 = quat2.y
         let r3 = quat2.z
 
-        this.w = r0*q0 - r1*q1 - r2*q2 - r3*q3
-        this.x = r0*q1 + r1*q0 - r2*q3 + r3*q2
-        this.y = r0*q2 + r1*q3 + r2*q0 - r3*q1 
-        this.z = r0*q3 - r1*q2 + r2*q1 + r3*q0 
-        this.normalize()
+        let w = r0*q0 - r1*q1 - r2*q2 - r3*q3
+        let x = r0*q1 + r1*q0 - r2*q3 + r3*q2
+        let y = r0*q2 + r1*q3 + r2*q0 - r3*q1 
+        let z = r0*q3 - r1*q2 + r2*q1 + r3*q0 
+        let q = new quaternion(w,x,y,z)
+        q.normalize()
+
+        return q
     }
 
 
@@ -66,7 +70,7 @@ class quaternion {
         return new Eulers(roll,pitch,yaw)
     }
 
-    from_rpy(roll, pitch, yaw){
+    static from_rpy(roll, pitch, yaw){
         let sx = sin(roll/2)
         let cx = cos(roll/2)
 
@@ -76,24 +80,23 @@ class quaternion {
         let sz = sin(yaw/2)
         let cz = cos(yaw/2)
 
-        this.w = cx*cy*cz + sx*sy*sz
-        this.x = sx*cy*cz - cx*sy*sz
-        this.y = cx*sy*cz + sx*cy*sz
-        this.z = cx*cy*sz - sx*sy*cz
+        let w = cx*cy*cz + sx*sy*sz
+        let x = sx*cy*cz - cx*sy*sz
+        let y = cx*sy*cz + sx*cy*sz
+        let z = cx*cy*sz - sx*sy*cz
 
-        this.normalize()
+        let q = new quaternion(w,x,y,z)
+        // q.normalize()
+
+        return q
     }
 }
 
-function try_q(_r,_p,_y,az){
-    let q = new quaternion(0,0,0,0)
-    q.from_rpy(_p,_p,_y)
-    
-    let q1 = new quaternion(0,0,0,0)
-    q1.from_azel(az,0)
-    
-    q1.multiply(q,q1)
-    let azel = q1.to_azel()
+function try_q(){
+    let q = quaternion.from_rpy(0,0,0)
+    q.print()
+    let e = new Eulers(0,0,0)
+    let azel = e.to_azel()
 
     print("az:"+ round(azel[0],3) + " el:"+ round(azel[1],3))
 }
@@ -124,3 +127,28 @@ class Eulers{
     }
 }
 
+class cartesian{
+    constructor(){
+        this.x = 0
+        this.y = 0
+        this.z = 0
+        this.az = 0
+        this.el = 0
+    }
+
+    static from_azel(az,el,radius){
+        this.x = radius*cos(el)*cos(az)
+        this.y = radius*cos(el)*sin(az)
+        this.z = -radius*sin(el)
+
+        return createVector(this.x,this.y,this.z)
+    }
+    mag(x,y,z){
+        return sqrt(x*x + y*y + z*z)
+    }
+
+    to_azel(x,y,z){
+        this.az = atan2(y,x)
+        this.el = asin(z/this.mag(x,y,z))
+    }
+}
