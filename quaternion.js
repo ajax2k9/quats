@@ -1,28 +1,50 @@
 class quaternion {
-    constructor(roll, pitch, yaw) {
-        this.yaw = yaw
-        this.pitch = pitch
-        this.roll = roll
-        this.from_rpy(roll, pitch, yaw)
+    constructor(w, x, y,z) {
+        this.w = w
+        this.x = x
+        this.y = y
+        this.z = z
     }
 
     print(){
         console.log("w:" + this.w + " x:"+this.x  + " y:"+this.y  + " z:"+this.z )
     }
 
-    from_rpy(roll, pitch, yaw){
-        let sy = sin(yaw/2)
-        let cy = cos(yaw/2)
-        let sp = sin(pitch/2)
-        let cp = cos(pitch/2)
-        let sr = sin(roll/2)
-        let cr = cos(roll/2)
+    from_azel(az,el){
+        let ca = cos(az/2)
+        let sa = sin(az/2)
+        let ce = cos(el/2)
+        let se = sin(el/2)
 
-        this.w = cr*cp*cy + sr*sp*sy
-        this.x = sr*cp*cy - cr*sp*sy
-        this.y = cr*sp*cy + sr*cp*sy
-        this.z = cr*cp*sy - sr*sp*cy
+        this.w = ce*ca
+        this.x = se*ca
+        this.y = se*sa
+        this.z = ce*sa
     }
+
+    to_azel(){
+        let e = this.to_rpy()
+        return e.to_azel()
+    }
+
+    multiply(quat1,quat2){
+        let q0 = quat1.w
+        let q1 = quat1.x
+        let q2 = quat1.y
+        let q3 = quat1.z
+        
+        let r0 = quat2.w
+        let r1 = quat2.x
+        let r2 = quat2.y
+        let r3 = quat2.z
+
+        this.w = r0*q0 - r1*q1 - r2*q2 - r3*q3
+        this.x = r0*q1 + r1*q0 - r2*q3 + r3*q2
+        this.y = r0*q2 + r1*q3 + r2*q0 - r3*q1 
+        this.z = r0*q3 - r1*q2 + r2*q1 + r3*q0 
+        this.normalize()
+    }
+
 
     mag(){
         return sqrt(this.w*this.w + this.x * this.x + this.y*this.y + this.z*this.z)
@@ -36,26 +58,6 @@ class quaternion {
         this.z/=m
     }
 
-    addEuler(roll,pitch,yaw){
-        let q2 = new quaternion(roll,pitch,yaw)
-        
-        let a1 = this.w
-        let b1 = this.x
-        let c1 = this.y
-        let d1 = this.z
-        
-        let a2 = q2.w
-        let b2 = q2.x
-        let c2 = q2.y
-        let d2 = q2.z
-
-        this.w = a1*a2 - b1*b2 - c1*c2 + d1*d2
-        this.x = a1*b2 + b1*a2 + c1*d2 - d1*c2
-        this.y = a1*c2 - b1*d2 + c1*a2 + d1*b2
-        this.z = a1*d2 + b1*c2 - c1*b2 + d1*a2
-        this.normalize()
-    }
-
     to_rpy(){
         let roll = atan2(2*(this.w*this.x + this.y*this.z),1-2*(this.x*this.x + this.y*this.y))
         let pitch = -90 + 2 * atan2(sqrt(1 + 2*(this.w*this.y-this.x*this.z)),sqrt(1-2*(this.w*this.y-this.x*this.z)))
@@ -63,6 +65,37 @@ class quaternion {
 
         return new Eulers(roll,pitch,yaw)
     }
+
+    from_rpy(roll, pitch, yaw){
+        let sx = sin(roll/2)
+        let cx = cos(roll/2)
+
+        let sy = sin(pitch/2)
+        let cy = cos(pitch/2)
+
+        let sz = sin(yaw/2)
+        let cz = cos(yaw/2)
+
+        this.w = cx*cy*cz + sx*sy*sz
+        this.x = sx*cy*cz - cx*sy*sz
+        this.y = cx*sy*cz + sx*cy*sz
+        this.z = cx*cy*sz - sx*sy*cz
+
+        this.normalize()
+    }
+}
+
+function try_q(_r,_p,_y,az){
+    let q = new quaternion(0,0,0,0)
+    q.from_rpy(_p,_p,_y)
+    
+    let q1 = new quaternion(0,0,0,0)
+    q1.from_azel(az,0)
+    
+    q1.multiply(q,q1)
+    let azel = q1.to_azel()
+
+    print("az:"+ round(azel[0],3) + " el:"+ round(azel[1],3))
 }
 
 class Eulers{
@@ -72,7 +105,22 @@ class Eulers{
         this.yaw = y
     }
 
+    to_azel(){
+        let x = cos(this.yaw)*cos(this.pitch)
+        let y = sin(this.yaw)*cos(this.pitch)
+        let z = cos(this.yaw)*cos(this.pitch)
+
+        let el = asin(sin(this.pitch)*cos(this.roll))
+        let az = this.yaw + atan2(
+            sin(this.roll) * cos(this.pitch),
+            cos(this.roll) * cos(this.pitch)
+        )
+
+        return [az,el]
+    }
+
     print(){
-        console.log("roll:"+this.roll +" pitch:"+this.pitch  +" yaw:"+this.yaw)
+        console.log("roll:"+round(this.roll,3) +" pitch:"+round(this.pitch,3)  +" yaw:"+round(this.yaw,3))
     }
 }
+
